@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Palestine Shelter Cluster | Partner Profile Dashboard 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --red:       #7B1A2E;
+    --red-mid:   #A02040;
+    --red-light: #D9899A;
+    --red-pale:  #F7E8EB;
+    --tan:       #C4A882;
+    --tan-light: #F0E6D6;
+    --green:     #1A7A4A;
+    --green-lt:  #B2DFCB;
+    --amber:     #C97D10;
+    --amber-lt:  #FDECC8;
+    --grey:      #566573;
+    --border:    #DDD0D3;
+    --bg:        #F5EEEF;
+    --card:      #FFFFFF;
+    --text:      #2C1A1F;
+    --muted:     #7A6066;
+  }
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--text); font-size:13px; }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #5A1220 0%, var(--red) 55%, #9B2038 100%);
+    color:white; padding:14px 28px; display:flex; align-items:center; justify-content:space-between;
+    box-shadow:0 3px 10px rgba(0,0,0,0.3);
+  }
+  .header-right { text-align:right; font-size:11px; opacity:0.9; }
+  .badge { display:inline-block; background:var(--tan); color:var(--red); border-radius:12px; padding:3px 11px; font-size:10px; font-weight:800; margin-left:8px; }
+
+  /* TABS */
+  .tabs { display:flex; background:#5A1220; padding:0 28px; gap:2px; overflow-x:auto; }
+  .tab { padding:10px 16px; cursor:pointer; color:rgba(255,255,255,0.65); font-size:12px; font-weight:600; border-bottom:3px solid transparent; transition:all 0.2s; white-space:nowrap; }
+  .tab:hover { color:white; }
+  .tab.active { color:white; border-bottom-color:var(--tan); }
+
+  /* LAYOUT */
+  .page { display:none; padding:20px 28px; }
+  .page.active { display:block; }
+
+  /* KPI STRIP */
+  .kpi-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:20px; }
+  .kpi { background:var(--card); border-radius:8px; padding:14px 16px; border-left:4px solid var(--red-mid); box-shadow:0 1px 5px rgba(123,26,46,0.12); }
+  .kpi .val { font-size:26px; font-weight:800; color:var(--red); }
+  .kpi .lbl { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.5px; margin-top:3px; }
+  .kpi.tan  { border-left-color:var(--tan); } .kpi.tan .val { color:var(--amber); }
+  .kpi.grn  { border-left-color:var(--green); } .kpi.grn .val { color:var(--green); }
+  .kpi.amb  { border-left-color:var(--amber); } .kpi.amb .val { color:var(--amber); }
+  .kpi.dk   { border-left-color:#5A1220; } .kpi.dk .val { color:#5A1220; }
+
+  /* GRID */
+  .grid-2  { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+  .grid-3  { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:16px; }
+  .grid-full { margin-bottom:16px; }
+
+  /* CARD */
+  .card { background:var(--card); border-radius:8px; padding:16px; box-shadow:0 1px 5px rgba(123,26,46,0.1); }
+  .card h3 { font-size:11.5px; font-weight:700; color:var(--red); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:12px; border-bottom:2px solid var(--red-pale); padding-bottom:6px; }
+  canvas { max-height:250px; }
+
+  /* TABLE */
+  .tbl { width:100%; border-collapse:collapse; font-size:11.5px; }
+  .tbl th { background:var(--red); color:white; padding:7px 10px; text-align:left; font-weight:600; font-size:11px; position:sticky; top:0; }
+  .tbl td { padding:6px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  .tbl tr:hover td { background:#FBF2F4; }
+  .tbl tr:nth-child(even) td { background:#FEF8F9; }
+  .tbl-wrap { max-height:360px; overflow-y:auto; border-radius:6px; border:1px solid var(--border); }
+
+  /* PILLS */
+  .pill { display:inline-block; border-radius:10px; padding:2px 8px; font-size:10px; font-weight:700; margin:1px; }
+  .pill-red    { background:var(--red-pale); color:var(--red); }
+  .pill-green  { background:var(--green-lt); color:var(--green); }
+  .pill-tan    { background:var(--tan-light); color:#7A5A2A; }
+  .pill-amber  { background:var(--amber-lt); color:var(--amber); }
+  .pill-grey   { background:#EAECEE; color:var(--grey); }
+  .pill-dark   { background:#5A1220; color:white; }
+  .pill-no     { background:#F1948A; color:#7B241C; }
+
+  /* HEATMAP */
+  .heatmap { width:100%; border-collapse:collapse; font-size:10.5px; }
+  .heatmap th { background:var(--red); color:white; padding:6px 8px; text-align:center; font-size:10px; }
+  .heatmap th.org { text-align:left; }
+  .heatmap td { padding:5px 8px; border:1px solid #E8E0E2; text-align:center; }
+  .heatmap td.org { text-align:left; font-weight:600; font-size:10.5px; }
+  .cell-yes { background:var(--green); color:white; font-weight:700; font-size:10px; border-radius:3px; }
+  .cell-no  { background:#F9F3F4; color:#CCC; }
+
+  /* BARS */
+  .bar-wrap  { margin:5px 0; }
+  .bar-label { display:flex; justify-content:space-between; font-size:11px; margin-bottom:2px; }
+  .bar-bg    { background:#EEE; border-radius:4px; height:14px; overflow:hidden; }
+  .bar-fill  { height:100%; border-radius:4px; transition:width 0.6s; }
+
+  /* STAFF BARS */
+  .srow   { display:flex; align-items:center; gap:8px; margin-bottom:5px; }
+  .sname  { width:200px; font-size:11px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .strack { flex:1; }
+  .sbg    { background:#EEE; border-radius:4px; height:10px; overflow:hidden; margin-bottom:2px; }
+  .sfill  { height:100%; border-radius:4px; display:flex; align-items:center; padding-left:4px; color:white; font-size:9px; font-weight:700; }
+  .snum   { width:36px; text-align:right; font-size:11px; font-weight:700; color:var(--red); }
+
+  /* LEGEND */
+  .legend { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .legend-item { display:flex; align-items:center; gap:4px; font-size:11px; }
+  .legend-dot  { width:10px; height:10px; border-radius:50%; }
+
+  /* NOTE */
+  .note { font-size:10px; color:var(--muted); margin-top:8px; font-style:italic; }
+
+  /* PRIORITY LIST */
+  .plist { list-style:none; }
+  .plist li { padding:7px 10px; border-left:4px solid var(--tan); margin-bottom:6px; background:var(--tan-light); border-radius:0 6px 6px 0; font-size:11.5px; }
+  .plist li strong { display:block; font-size:10px; color:var(--muted); text-transform:uppercase; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width:5px; height:5px; }
+  ::-webkit-scrollbar-track { background:#F0E8EA; }
+  ::-webkit-scrollbar-thumb { background:var(--red-mid); border-radius:3px; }
+
+  /* UPLOAD PANEL */
+  .upload-bar {
+    background: linear-gradient(135deg,#5A1220 0%,#7B1A2E 100%);
+    padding: 0 28px; display:flex; align-items:center; gap:14px;
+    border-bottom: 3px solid var(--tan); min-height:52px; flex-wrap:wrap;
+  }
+  .upload-bar label { font-size:11px; color:rgba(255,255,255,0.75); font-weight:600; white-space:nowrap; }
+  .upload-zone {
+    display:flex; align-items:center; gap:10px; background:rgba(255,255,255,0.08);
+    border:2px dashed rgba(196,168,130,0.5); border-radius:8px;
+    padding:6px 14px; cursor:pointer; transition:all 0.2s; flex:1; min-width:220px;
+  }
+  .upload-zone:hover, .upload-zone.drag { background:rgba(196,168,130,0.15); border-color:var(--tan); }
+  .upload-zone input[type=file] { display:none; }
+  .upload-zone .uz-icon { font-size:18px; }
+  .upload-zone .uz-text { font-size:12px; color:rgba(255,255,255,0.8); }
+  .upload-zone .uz-text strong { color:var(--tan); }
+  .btn-analyse {
+    background:var(--tan); color:var(--red); font-weight:800; font-size:12px;
+    border:none; border-radius:8px; padding:9px 22px; cursor:pointer;
+    transition:all 0.2s; white-space:nowrap; letter-spacing:0.3px;
+  }
+  .btn-analyse:hover { background:#D4B892; transform:translateY(-1px); box-shadow:0 3px 8px rgba(0,0,0,0.25); }
+  .btn-analyse:disabled { background:#888; color:#ccc; cursor:not-allowed; transform:none; box-shadow:none; }
+  .btn-reset { background:transparent; color:rgba(255,255,255,0.55); font-size:11px; border:1px solid rgba(255,255,255,0.2); border-radius:6px; padding:6px 12px; cursor:pointer; transition:all 0.2s; }
+  .btn-reset:hover { color:white; border-color:rgba(255,255,255,0.5); }
+  .upload-status { font-size:11px; color:rgba(255,255,255,0.7); padding:4px 10px; background:rgba(255,255,255,0.08); border-radius:6px; }
+  .upload-status.ok  { color:#7DDEAA; background:rgba(26,122,74,0.25); }
+  .upload-status.err { color:#F1948A; background:rgba(192,57,43,0.25); }
+  .upload-status.loading { color:var(--tan); }
+
+  /* DATA SOURCE badge */
+  .ds-badge { font-size:10px; padding:3px 10px; border-radius:12px; font-weight:700; }
+  .ds-default { background:rgba(196,168,130,0.2); color:var(--tan); }
+  .ds-uploaded { background:rgba(26,122,74,0.3); color:#7DDEAA; }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER with SVG Logo ===== -->
+<div class="header">
+  <div style="display:flex;align-items:center;gap:16px;">
+    <!-- Palestine Shelter Cluster SVG Logo -->
+    <svg width="260" height="62" viewBox="0 0 260 62" xmlns="http://www.w3.org/2000/svg">
+      <!-- Grey buildings -->
+      <rect x="0" y="5" width="14" height="22" fill="none" stroke="#B0B8BF" stroke-width="1.3"/>
+      <rect x="3" y="9"  width="3" height="3" fill="#B0B8BF"/><rect x="8"  y="9"  width="3" height="3" fill="#B0B8BF"/>
+      <rect x="3" y="15" width="3" height="3" fill="#B0B8BF"/><rect x="8"  y="15" width="3" height="3" fill="#B0B8BF"/>
+      <rect x="3" y="21" width="3" height="3" fill="#B0B8BF"/><rect x="8"  y="21" width="3" height="3" fill="#B0B8BF"/>
+      <rect x="16" y="10" width="12" height="17" fill="none" stroke="#B0B8BF" stroke-width="1.3"/>
+      <rect x="19" y="14" width="3" height="3" fill="#B0B8BF"/><rect x="23" y="14" width="3" height="3" fill="#B0B8BF"/>
+      <rect x="19" y="20" width="3" height="3" fill="#B0B8BF"/><rect x="23" y="20" width="3" height="3" fill="#B0B8BF"/>
+      <!-- House roof chevron -->
+      <polygon points="1,46 34,27 67,46" fill="#7B1A2E"/>
+      <!-- House body outline -->
+      <rect x="9" y="45" width="50" height="17" fill="white" stroke="#7B1A2E" stroke-width="1.4"/>
+      <!-- Person left (tan) -->
+      <circle cx="20" cy="48" r="3" fill="#C4A882"/>
+      <path d="M16,62 Q16,54 20,54 Q24,54 24,62" fill="#C4A882"/>
+      <!-- Person centre (dark red, taller) -->
+      <circle cx="34" cy="46" r="4" fill="#7B1A2E"/>
+      <path d="M29,62 Q29,53 34,53 Q39,53 39,62" fill="#7B1A2E"/>
+      <!-- Person right (tan) -->
+      <circle cx="48" cy="48" r="3" fill="#C4A882"/>
+      <path d="M44,62 Q44,54 48,54 Q52,54 52,62" fill="#C4A882"/>
+      <!-- PALESTINE text -->
+      <text x="78" y="18" font-family="'Segoe UI',Arial,sans-serif" font-size="13" font-weight="400" fill="#C4A882" letter-spacing="3">PALESTINE</text>
+      <!-- SHELTER CLUSTER text -->
+      <text x="76" y="38" font-family="'Segoe UI',Arial,sans-serif" font-size="17" font-weight="800" fill="white" letter-spacing="0.5">SHELTER CLUSTER</text>
+      <!-- Divider line -->
+      <line x1="76" y1="42" x2="258" y2="42" stroke="rgba(196,168,130,0.5)" stroke-width="0.8"/>
+      <!-- Subtitle -->
+      <text x="76" y="54" font-family="'Segoe UI',Arial,sans-serif" font-size="8.5" fill="rgba(255,255,255,0.75)" letter-spacing="0.2">Coordinating Humanitarian Shelter and Settlements</text>
+    </svg>
+  </div>
+  <div class="header-right">
+    <div style="font-size:12px;"><strong>Partner Profile &amp; Capacity Assessment 2026</strong></div>
+    <div style="margin-top:3px;"><strong>15 Partners</strong> assessed <span class="badge">June 2026</span></div>
+    <div style="margin-top:3px;">Gaza Strip &amp; West Bank</div>
+  </div>
+</div>
+
+<!-- ===== UPLOAD BAR ===== -->
+<div class="upload-bar">
+  <label>📂 DATA SOURCE</label>
+  <div class="upload-zone" id="dropZone" onclick="document.getElementById('xlsxInput').click()"
+       ondragover="event.preventDefault();this.classList.add('drag')"
+       ondragleave="this.classList.remove('drag')"
+       ondrop="handleDrop(event)">
+    <span class="uz-icon">📊</span>
+    <span class="uz-text" id="uzText"><strong>Choose XLSX file</strong> or drag &amp; drop here — same Partner Profile Assessment structure</span>
+    <input type="file" id="xlsxInput" accept=".xlsx,.xls" onchange="handleFileSelect(this.files[0])">
+  </div>
+  <button class="btn-analyse" id="btnAnalyse" onclick="runAnalysis()" disabled>▶ Analyse</button>
+  <button class="btn-reset" id="btnReset" onclick="resetToDefault()" style="display:none">↺ Reset to Demo Data</button>
+  <span class="upload-status ds-default" id="uploadStatus">Using built-in 2026 demo data</span>
+</div>
+
+<!-- ===== TABS ===== -->
+<div class="tabs">
+  <div class="tab active"  onclick="showPage('overview',this)">📊 Overview</div>
+  <div class="tab" onclick="showPage('capacity',this)">💪 Capacity &amp; Staffing</div>
+  <div class="tab" onclick="showPage('geographic',this)">🗺️ Geographic Presence</div>
+  <div class="tab" onclick="showPage('programming',this)">🏗️ Programming</div>
+  <div class="tab" onclick="showPage('funding',this)">💰 Funding</div>
+  <div class="tab" onclick="showPage('coordination',this)">🤝 Coordination</div>
+  <div class="tab" onclick="showPage('partners',this)">📋 Partner Profiles</div>
+</div>
+
+<!-- ======================================================= PAGE 1: OVERVIEW ======================================================= -->
+<div class="page active" id="page-overview">
+  <div class="kpi-strip">
+    <div class="kpi"><div class="val kpi-val-partners">15</div><div class="lbl">Partners Assessed</div></div>
+    <div class="kpi tan"><div class="val kpi-val-staff">358</div><div class="lbl">Shelter/NFI Staff – Gaza</div></div>
+    <div class="kpi grn"><div class="val kpi-val-funding">~$27.8M</div><div class="lbl">Total Shelter Funding 2026</div></div>
+    <div class="kpi amb"><div class="val kpi-val-caseload">422K+</div><div class="lbl">Planned HH Caseload</div></div>
+    <div class="kpi dk"><div class="val kpi-val-gaps">9</div><div class="lbl">Partners with Funding Gaps</div></div>
+  </div>
+  <div class="grid-3">
+    <div class="card"><h3>Partner Type</h3><canvas id="cOrgType"></canvas></div>
+    <div class="card"><h3>Funding Status 2026</h3><canvas id="cFundStatus"></canvas></div>
+    <div class="card"><h3>Capacity Snapshot</h3><canvas id="cCapSnap"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h3>Partners Active per Gaza Governorate</h3><canvas id="cGazaGov"></canvas></div>
+    <div class="card"><h3>Prepositioned Stocks &amp; Operational Readiness</h3><canvas id="cReadiness"></canvas></div>
+  </div>
+  <div class="grid-full card">
+    <h3>Top Cluster Priorities — as Reported by Partners (Next 6 Months)</h3>
+    <ul class="plist">
+      <li><strong>Priority #1 — Most cited</strong>Tents, temporary shelters &amp; Emergency Shelter Kits (ESK) — rapid life-saving solutions for displaced households in Gaza</li>
+      <li><strong>Priority #2</strong>Life-saving NFI distributions — bedding, kitchen sets, winter/summer clothing at scale for the most vulnerable</li>
+      <li><strong>Priority #3</strong>Cash/voucher assistance &amp; major shelter repairs — enabling housing recovery and local market revival</li>
+    </ul>
+    <p class="note">Synthesised from free-text responses to "What should be the top 3 priorities for the Shelter Cluster in the next 6 months?"</p>
+  </div>
+</div>
+
+<!-- ======================================================= PAGE 2: CAPACITY ======================================================= -->
+<div class="page" id="page-capacity">
+  <div class="kpi-strip">
+    <div class="kpi"><div class="val">358</div><div class="lbl">Shelter/NFI Staff Gaza</div></div>
+    <div class="kpi tan"><div class="val">46</div><div class="lbl">Shelter/NFI Staff West Bank</div></div>
+    <div class="kpi grn"><div class="val">14/15</div><div class="lbl">Have Dedicated Shelter Staff</div></div>
+    <div class="kpi amb"><div class="val">15/15</div><div class="lbl">Have Structural Engineers</div></div>
+    <div class="kpi dk"><div class="val">3</div><div class="lbl">Report Critical HR Gaps</div></div>
+  </div>
+  <div class="grid-full card">
+    <h3>Shelter/NFI Staff Deployment — Gaza (🔴) vs West Bank (🟤)</h3>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#7B1A2E"></div>Gaza Shelter/NFI Staff</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#C4A882"></div>West Bank Shelter/NFI Staff</div>
+    </div>
+    <div id="staffBars"></div>
+    <p class="note">Beit Lahia Development Association has the highest Gaza field deployment (100 staff). Society of Remedial Education Center second (71).</p>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Technical Capacity Heatmap</h3>
+      <div class="tbl-wrap"><table class="tbl" id="techTable"></table></div>
+    </div>
+    <div class="card">
+      <h3>Warehouse Capacity</h3>
+      <div class="tbl-wrap">
+        <table class="tbl">
+          <thead><tr><th>Organisation</th><th>Warehouse Details</th></tr></thead>
+          <tbody id="whTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="grid-full card">
+    <h3>Shelter Staff Specialisation vs Total Palestine Staff (bubble = org size)</h3>
+    <canvas id="cBubble" style="max-height:210px;"></canvas>
+    <p class="note">X-axis = Gaza shelter staff as % of total staff. Y-axis = absolute Gaza shelter staff count. Bubble radius ∝ total Palestine staff.</p>
+  </div>
+</div>
+
+<!-- ======================================================= PAGE 3: GEOGRAPHIC ======================================================= -->
+<div class="page" id="page-geographic">
+  <div class="kpi-strip">
+    <div class="kpi"><div class="val">15/15</div><div class="lbl">Active in Gaza</div></div>
+    <div class="kpi tan"><div class="val">7/15</div><div class="lbl">Active in West Bank</div></div>
+    <div class="kpi grn"><div class="val">14/15</div><div class="lbl">Field Teams Deployed Gaza</div></div>
+    <div class="kpi amb"><div class="val">3</div><div class="lbl">Partners in All 5 Gaza Govs</div></div>
+    <div class="kpi dk"><div class="val">9/15</div><div class="lbl">Report Access Restrictions</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Gaza Governorate Coverage Matrix</h3>
+      <table class="heatmap" id="gazaMatrix"></table>
+      <p class="note">Gaza City and Deir al Balah have the broadest partner coverage. Only 3 partners reach all 5 governorates.</p>
+    </div>
+    <div class="card"><h3>West Bank District Coverage</h3><canvas id="cWBDist"></canvas></div>
+  </div>
+  <div class="grid-full card">
+    <h3>Supply Routes into Gaza (partners using each route)</h3>
+    <canvas id="cSupplyRoutes" style="max-height:200px;"></canvas>
+    <p class="note">⚠️ 9 of 15 partners report NO currently operational supply route — a critical access constraint for scale-up.</p>
+  </div>
+</div>
+
+<!-- ======================================================= PAGE 4: PROGRAMMING ======================================================= -->
+<div class="page" id="page-programming">
+  <div class="kpi-strip">
+    <div class="kpi"><div class="val">422K+</div><div class="lbl">Planned HH Caseload (3–6M)</div></div>
+    <div class="kpi tan"><div class="val">6/15</div><div class="lbl">Receiving CCP Items</div></div>
+    <div class="kpi grn"><div class="val">14/15</div><div class="lbl">Submitting 5W Data</div></div>
+    <div class="kpi amb"><div class="val">0/15</div><div class="lbl">Have CFM in Place</div></div>
+    <div class="kpi dk"><div class="val">9/15</div><div class="lbl">Access Restrictions Reported</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h3>Type of Programming (Gaza)</h3><canvas id="cProgType"></canvas></div>
+    <div class="card"><h3>Implementation Modality</h3><canvas id="cModality"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h3>Shelter Assistance Types Provided</h3><canvas id="cShelterTypes"></canvas></div>
+    <div class="card"><h3>NFI Assistance Types Provided</h3><canvas id="cNFITypes"></canvas></div>
+  </div>
+  <div class="grid-full card"><h3>CCP Items Received by Partners</h3><canvas id="cCCP" style="max-height:200px;"></canvas></div>
+  <div class="grid-full card"><h3>Main Supply Chain Challenges</h3><canvas id="cSupplyChain" style="max-height:200px;"></canvas></div>
+</div>
+
+<!-- ======================================================= PAGE 5: FUNDING ======================================================= -->
+<div class="page" id="page-funding">
+  <div class="kpi-strip">
+    <div class="kpi"><div class="val">~$27.8M</div><div class="lbl">Total Reported Funding 2026</div></div>
+    <div class="kpi tan"><div class="val">4/15</div><div class="lbl">Fully Funded</div></div>
+    <div class="kpi grn"><div class="val">8/15</div><div class="lbl">Partially Funded</div></div>
+    <div class="kpi amb"><div class="val">2/15</div><div class="lbl">Minimal Funding</div></div>
+    <div class="kpi dk"><div class="val">1/15</div><div class="lbl">No Confirmed Funding</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Funding per Organisation (USD 2026)</h3>
+      <div id="fundBars"></div>
+      <p class="note">Colour = funding status. Islamic Relief ($4) excluded as data entry error. NRC &amp; Oxfam did not disclose amounts.</p>
+    </div>
+    <div class="card"><h3>Main Donors for Shelter/NFI</h3><canvas id="cDonors"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h3>Funding Status Distribution</h3><canvas id="cFundPie"></canvas></div>
+    <div class="card"><h3>Pipeline Funding (not yet confirmed)</h3><canvas id="cPipeline"></canvas></div>
+  </div>
+</div>
+
+<!-- ======================================================= PAGE 6: COORDINATION ======================================================= -->
+<div class="page" id="page-coordination">
+  <div class="kpi-strip">
+    <div class="kpi"><div class="val">15/15</div><div class="lbl">Cluster Full Members</div></div>
+    <div class="kpi tan"><div class="val">9/15</div><div class="lbl">TWG Members</div></div>
+    <div class="kpi grn"><div class="val">14/15</div><div class="lbl">Submitting 5W</div></div>
+    <div class="kpi amb"><div class="val">12/15</div><div class="lbl">Coordinate with SMC</div></div>
+    <div class="kpi dk"><div class="val">0/15</div><div class="lbl">CFM in Place ⚠️</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h3>TWG Membership by Working Group</h3><canvas id="cTWG"></canvas></div>
+    <div class="card"><h3>Inter-Cluster Coordination</h3><canvas id="cInterCluster"></canvas></div>
+  </div>
+  <div class="grid-full card">
+    <h3>Partner Coordination Profiles</h3>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Organisation</th><th>Type</th><th>Member</th><th>TWGs</th><th>5W</th><th>SMC</th><th>Referral</th><th>Access Issues</th></tr></thead>
+        <tbody id="coordBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================= PAGE 7: PARTNER PROFILES ======================================================= -->
+<div class="page" id="page-partners">
+  <div style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <input type="text" id="psearch" placeholder="🔍 Search partner…" oninput="filterCards()"
+      style="padding:7px 12px;border:1px solid var(--border);border-radius:20px;font-size:12px;width:220px;outline:none;">
+    <select id="ptype" onchange="filterCards()"
+      style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
+      <option value="">All Types</option>
+      <option value="National NGO">National NGO</option>
+      <option value="International NGO">International NGO</option>
+      <option value="Government institution">Government</option>
+    </select>
+    <select id="pfund" onchange="filterCards()"
+      style="padding:7px 10px;border:1px solid var(--border);border-radius:6px;font-size:12px;">
+      <option value="">All Funding Status</option>
+      <option value="Fully">Fully Funded</option>
+      <option value="Partially">Partially Funded</option>
+      <option value="Minimal">Minimal</option>
+      <option value="No confirmed">No Funding</option>
+    </select>
+  </div>
+  <div id="partnerCards"></div>
+</div>
+
+<script>
+// ========================================================= CHART REGISTRY =========================================================
+const CHART_REG = {};
+function mkChart(id, type, labels, datasets, opts={}) {
+  const ctx = document.getElementById(id); if(!ctx) return;
+  if(CHART_REG[id]) { CHART_REG[id].destroy(); delete CHART_REG[id]; }
+  const base = { responsive:true, maintainAspectRatio:true,
+    plugins:{ legend:{ labels:{ font:{size:10}, color:'#2C1A1F' } }, datalabels:{display:false} } };
+  function dm(a,b){ const r=Object.assign({},a); for(const k in b){ if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object') r[k]=dm(a[k],b[k]); else r[k]=b[k]; } return r; }
+  const chart = new Chart(ctx, { type, data:{ labels, datasets }, options: dm(base, opts) });
+  CHART_REG[id] = chart; return chart;
+}
+
+// ========================================================= EXCEL COLUMN MAP =========================================================
+const GOV_FIELDS={
+  'North Gaza':   'Governorates where currently present in Gaza (select all that apply)/North Gaza',
+  'Gaza City':    'Governorates where currently present in Gaza (select all that apply)/Gaza City',
+  'Deir al Balah':'Governorates where currently present in Gaza (select all that apply)/Deir al Balah',
+  'Khan Younis':  'Governorates where currently present in Gaza (select all that apply)/Khan Younis',
+  'Rafah':        'Governorates where currently present in Gaza (select all that apply)/Rafah',
+};
+const SHELTER_FIELDS={'ESK':'Type of shelter assistance provided (select all that apply)/Emergency shelter kits (ESK)','Tents':'Type of shelter assistance provided (select all that apply)/Tents','RHU':'Type of shelter assistance provided (select all that apply)/Relief Housing Units (RHU)','Sealing-off':'Type of shelter assistance provided (select all that apply)/Sealing-off kits','Minor repairs':'Type of shelter assistance provided (select all that apply)/Minor repairs','Major rehab':'Type of shelter assistance provided (select all that apply)/Major repairs / rehabilitation'};
+const NFI_FIELDS={'Bedding':'Type of NFI assistance provided (select all that apply)/Bedding','Kitchen sets':'Type of NFI assistance provided (select all that apply)/Kitchen sets','Winter items':'Type of NFI assistance provided (select all that apply)/Winter items','Hygiene kits':'Type of NFI assistance provided (select all that apply)/Hygiene kits','Winter clothing':'Type of NFI assistance provided (select all that apply)/Winter Clothing','Summer clothing':'Type of NFI assistance provided (select all that apply)/Summer Clothing'};
+const MODALITY_FIELDS={'Direct':'Implementation modality (select all that apply)/Direct implementation','Through IP':'Implementation modality (select all that apply)/Through implementing partner','Cash':'Implementation modality (select all that apply)/Cash assistance','Voucher':'Implementation modality (select all that apply)/Voucher','In-kind':'Implementation modality (select all that apply)/In-kind distribution'};
+const DONOR_FIELDS={'USAID/BHA':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/USAID / BHA','ECHO/EU':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/ECHO / EU','FCDO':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/FCDO (UK)','BMZ/GIZ':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/BMZ / GIZ (Germany)','Sida':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/Sida (Sweden)','GAC':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/GAC (Canada)','OCHA/HF':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/OCHA / Humanitarian Fund (HF)','Qatar/QRCS':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/Qatar Fund for Development / QRCS','UAE/ADRA':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/UAE / ADRA','Saudi/KSrelief':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/Saudi Arabia / KSrelief','Private/own':'Who are your main donors for shelter/NFI programming in Palestine? (select all that apply)/Private donations / own funds'};
+const TWG_FIELDS={'Emergency Damage Assess.':'Which TWG(s) are you a member of?/Emergency Damage Assessment TWG (Gaza)','IEC TWG':'Which TWG(s) are you a member of?/IEC TWG (Gaza)','Shelter Plot Design':'Which TWG(s) are you a member of?/Shelter Plot Design/Site Planning TWG (new TWG for Gaza)','Cash & Markets':'Which TWG(s) are you a member of?/Cash and Markets for Shelter (Gaza)','West Bank TWG':'Which TWG(s) are you a member of?/West Bank TWG '};
+const SUPPLY_FIELDS={'Jordan Corridor':'Which supply routes do you currently use for materials/NFI into Gaza? (select all that apply)/Jordan Corridor (Kerem Shalom / Karem Abu Salem)','Ashdod Port':'Which supply routes do you currently use for materials/NFI into Gaza? (select all that apply)/Ashdod Port / Israeli crossing','WB Local':'Which supply routes do you currently use for materials/NFI into Gaza? (select all that apply)/West Bank - local procurement','Cyprus Maritime':'Which supply routes do you currently use for materials/NFI into Gaza? (select all that apply)/Cyprus Maritime Corridor','No route':'Which supply routes do you currently use for materials/NFI into Gaza? (select all that apply)/No supply route currently operational'};
+const WB_FIELDS={'Jenin':'Districts where currently present in West Bank (select all that apply)/Jenin','Tulkarm':'Districts where currently present in West Bank (select all that apply)/Tulkarm','Qalqilya':'Districts where currently present in West Bank (select all that apply)/Qalqilya','Nablus':'Districts where currently present in West Bank (select all that apply)/Nablus','Ramallah':'Districts where currently present in West Bank (select all that apply)/Ramallah and Al-Bireh','Salfit':'Districts where currently present in West Bank (select all that apply)/Salfit','Jericho':'Districts where currently present in West Bank (select all that apply)/Jericho and Al-Aghwar','Jerusalem':'Districts where currently present in West Bank (select all that apply)/Jerusalem','Bethlehem':'Districts where currently present in West Bank (select all that apply)/Bethlehem','Hebron':'Districts where currently present in West Bank (select all that apply)/Hebron','Tubas':'Districts where currently present in West Bank (select all that apply)/Tubas'};
+const CCP_FIELDS={'Tents':'Which CCP items does your organization receive?/Tents','NFI kits':'Which CCP items does your organization receive?/NFI kits (bedding, kitchen)','ESK':'Which CCP items does your organization receive?/Emergency Shelter Kits (ESK)','RHU':'Which CCP items does your organization receive?/Rapid Housing Units (RHU)','Sealing-off':'Which CCP items does your organization receive?/Sealing-off kits','Winter items':'Which CCP items does your organization receive?/Winter items','Not receiving':'Which CCP items does your organization receive?/Not receiving CCP items'};
+const CHAIN_FIELDS={'Materials avail.':'What are the main supply chain challenges you face? (select all that apply)/Materials availability','Price fluctuations':'What are the main supply chain challenges you face? (select all that apply)/Price fluctuations','Import approvals':'What are the main supply chain challenges you face? (select all that apply)/Import approvals / bureaucratic constraints','Transport/last-mile':'What are the main supply chain challenges you face? (select all that apply)/Transport / last-mile delivery','Security':'What are the main supply chain challenges you face? (select all that apply)/Security constraints','Storage capacity':'What are the main supply chain challenges you face? (select all that apply)/Storage capacity'};
+const INTER_FIELDS={'WASH':'Which other clusters do you coordinate with? (select all that apply)/WASH','Protection':'Which other clusters do you coordinate with? (select all that apply)/Protection','CCCM':'Which other clusters do you coordinate with? (select all that apply)/CCCM','Food Security':'Which other clusters do you coordinate with? (select all that apply)/Food Security','Health':'Which other clusters do you coordinate with? (select all that apply)/Health','Education':'Which other clusters do you coordinate with? (select all that apply)/Education','Early Recovery':'Which other clusters do you coordinate with? (select all that apply)/Early Recovery'};
+
+// ========================================================= FILE UPLOAD ENGINE =========================================================
+let pendingFile = null;
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag');
+  const f = e.dataTransfer.files[0]; if(f) handleFileSelect(f);
+}
+function handleFileSelect(file) {
+  if(!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if(!['xlsx','xls'].includes(ext)){ setStatus('err','❌ Please upload an .xlsx or .xls file'); return; }
+  pendingFile = file;
+  document.getElementById('uzText').innerHTML = `<strong>${file.name}</strong> — ready to analyse`;
+  document.getElementById('btnAnalyse').disabled = false;
+  setStatus('loading','📂 File loaded — click ▶ Analyse to run');
+}
+function setStatus(cls, msg) {
+  const el = document.getElementById('uploadStatus');
+  el.className = 'upload-status '+(cls==='ok'?'ok ds-uploaded':cls==='err'?'err ds-default':cls==='loading'?'loading ds-default':'ds-default');
+  el.textContent = msg;
+}
+function runAnalysis() {
+  if(!pendingFile) return;
+  const btn = document.getElementById('btnAnalyse');
+  btn.disabled=true; btn.textContent='⏳ Analysing…'; setStatus('loading','⏳ Parsing file…');
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {defval:null});
+      const valid = rows.filter(r => r['Organization name'] && r['Organization type'] && r['Organization type'] !== 'Other');
+      if(valid.length===0){ setStatus('err','❌ No valid rows found — check file structure matches Partner Profile Assessment.'); btn.disabled=false; btn.textContent='▶ Analyse'; return; }
+      partners = valid.map(parseRow);
+      refreshDashboard();
+      setStatus('ok',`✅ ${partners.length} partners loaded from "${pendingFile.name}"`);
+      document.getElementById('btnReset').style.display='inline-block';
+      btn.textContent='▶ Re-Analyse'; btn.disabled=false;
+    } catch(err){ setStatus('err','❌ Error: '+err.message); btn.disabled=false; btn.textContent='▶ Analyse'; }
+  };
+  reader.readAsArrayBuffer(pendingFile);
+}
+function resetToDefault() {
+  partners = DEFAULT_PARTNERS.map(p=>Object.assign({},p));
+  pendingFile=null;
+  document.getElementById('uzText').innerHTML='<strong>Choose XLSX file</strong> or drag &amp; drop here — same Partner Profile Assessment structure';
+  document.getElementById('btnAnalyse').disabled=true;
+  document.getElementById('btnReset').style.display='none';
+  document.getElementById('btnAnalyse').textContent='▶ Analyse';
+  setStatus('','Using built-in 2026 demo data');
+  refreshDashboard();
+}
+function parseRow(r) {
+  const pick=(fields)=>Object.entries(fields).filter(([,c])=>r[c]===1||r[c]==='1'||r[c]===true).map(([k])=>k);
+  const yn=(c)=>String(r[c]||'').toLowerCase().trim()==='yes';
+  const num=(c)=>{const v=parseInt(r[c]);return isNaN(v)?0:v;};
+  const str=(c)=>r[c]?String(r[c]).trim():'N/A';
+  const fs=String(r['What is your current funding status for shelter/NFI programming in Palestine?']||'').trim();
+  const fss=fs.includes('Fully')?'Fully funded':fs.includes('Partial')?'Partially funded':fs.includes('Minimal')?'Minimal funding':'No confirmed funding';
+  const wbDists=pick(WB_FIELDS);
+  const name=str('Organization name');
+  return { name, short:name.length>22?name.substring(0,20)+'…':name,
+    type:str('Organization type'), member:str('What is your current membership status with the Shelter Cluster – State of Palestine?'),
+    gazaStaff:num('Number of shelter/NFI staff currently working on activities in Gaza'),
+    wbStaff:num('Number of shelter/NFI staff currently working on activities in West Bank'),
+    totalStaff:num('Total number of staff working on Palestine (all sectors)'),
+    shelterStaff:yn('Do you have dedicated shelter/NFI technical staff?'),
+    shelterNum:num('How many of them?'),
+    engineers:yn('Do you have structural engineers or construction technicians on your team?'),
+    funding:(()=>{const v=parseFloat(r['Approximate total shelter/NFI funding for Palestine in 2026 (USD)']);return(isNaN(v)||v<10)?null:v;})(),
+    fundStatus:fss, caseload:num('Planned caseload for the next 3-6 months (number of households)'),
+    prepo:yn('Does your organization currently hold prepositioned shelter/NFI stocks?'),
+    field:yn('Do you have field teams currently deployed in Gaza?'),
+    gazaGovs:pick(GOV_FIELDS), wbDists, wbActive:wbDists.length>0,
+    shelterTypes:pick(SHELTER_FIELDS), nfi:pick(NFI_FIELDS),
+    modalities:pick(MODALITY_FIELDS), donors:pick(DONOR_FIELDS),
+    twg:pick(TWG_FIELDS), supply:pick(SUPPLY_FIELDS),
+    pipeline:yn('Do you have funding in the pipeline (not yet confirmed) for shelter/NFI activities in 2026?'),
+    smc:yn('Do you coordinate with the Site Management Cluster (SMC)?'),
+    cfm:yn('Do you have a Complaints and Feedback Mechanism (CFM) in place?'),
+    referral:yn('Are you connected to or using the inter-cluster referral system?'),
+    access:yn('Do you face access restrictions affecting shelter assistance delivery?'),
+    warehouses:str('How many warehouses do you operate? Please provide location(s) and approximate area (m²) for each'),
+    hrGap:yn('Are there critical HR gaps affecting your current programming?'),
+    _ccp:pick(CCP_FIELDS), _chain:pick(CHAIN_FIELDS), _inter:pick(INTER_FIELDS),
+  };
+}
+
+// ========================================================= DEFAULT DATA =========================================================
+const DEFAULT_PARTNERS = [
+  { name:"MAAN Development Center", short:"MAAN", type:"National NGO", member:"Full Member",
+    gazaStaff:20, wbStaff:5, totalStaff:250, shelterStaff:true, shelterNum:15, engineers:true,
+    funding:2000000, fundStatus:"Partially funded", caseload:3000, prepo:false, field:true,
+    gazaGovs:["North Gaza","Gaza City","Deir al Balah","Khan Younis"],
+    wbDists:["Jenin","Tulkarm","Jericho","Bethlehem","Hebron"],
+    shelterTypes:[], nfi:[], modalities:["Direct","Cash","In-kind"],
+    donors:["GAC","OCHA/HF"], twg:["Emergency Damage Assess.","Cash & Markets"],
+    supply:["WB Local"], pipeline:true, smc:true, cfm:false, referral:true, access:false,
+    warehouses:"4 warehouses – Gaza, Middle Area, Khan Younis (~600 m²)", hrGap:false, wbActive:true },
+
+  { name:"Beit Lahia Development Association", short:"Beit Lahia", type:"National NGO", member:"Full Member",
+    gazaStaff:100, wbStaff:0, totalStaff:320, shelterStaff:true, shelterNum:2, engineers:true,
+    funding:2000000, fundStatus:"Partially funded", caseload:3000, prepo:false, field:true,
+    gazaGovs:["North Gaza","Gaza City","Deir al Balah","Khan Younis"],
+    wbDists:[], shelterTypes:[], nfi:[],
+    modalities:["Direct","Through IP","Cash","Voucher","In-kind"],
+    donors:[], twg:["Emergency Damage Assess.","Shelter Plot Design"],
+    supply:["Jordan Corridor"], pipeline:false, smc:true, cfm:false, referral:true, access:true,
+    warehouses:"Gaza City ~400 m²; Deir al Balah ~600 m²", hrGap:true, wbActive:false },
+
+  { name:"HEKS/EPER", short:"HEKS/EPER", type:"International NGO", member:"Full Member",
+    gazaStaff:2, wbStaff:0, totalStaff:15, shelterStaff:true, shelterNum:1, engineers:true,
+    funding:710000, fundStatus:"No confirmed funding", caseload:125, prepo:true, field:true,
+    gazaGovs:["Gaza City","Deir al Balah"],
+    wbDists:[], shelterTypes:[], nfi:[],
+    modalities:["Direct","Through IP","Cash","In-kind"],
+    donors:[], twg:["Emergency Damage Assess.","IEC TWG","Cash & Markets"],
+    supply:["WB Local"], pipeline:true, smc:true, cfm:false, referral:false, access:true,
+    warehouses:"2 warehouses – Deir al Balah (~140 m²)", hrGap:false, wbActive:false },
+
+  { name:"CARE International", short:"CARE", type:"International NGO", member:"Full Member",
+    gazaStaff:4, wbStaff:3, totalStaff:102, shelterStaff:true, shelterNum:2, engineers:true,
+    funding:2999999, fundStatus:"Fully funded", caseload:1000, prepo:false, field:true,
+    gazaGovs:["North Gaza","Gaza City","Deir al Balah","Khan Younis","Rafah"],
+    wbDists:["Jenin","Tulkarm","Nablus","Salfit","Jericho","Hebron","Tubas"],
+    shelterTypes:["ESK","Tents","RHU","Sealing-off","Minor repairs","Major rehab"],
+    nfi:["Bedding","Kitchen sets","Winter items","Winter clothing","Summer clothing"],
+    modalities:["Direct","Through IP","Cash","Voucher","In-kind"],
+    donors:["ECHO/EU","GAC","OCHA/HF","Private/own"],
+    twg:["Emergency Damage Assess.","IEC TWG","Cash & Markets"],
+    supply:["No route"], pipeline:true, smc:true, cfm:false, referral:true, access:true,
+    warehouses:"Deir al-Balah ~500 m²; West Bank ~500 m²", hrGap:false, wbActive:true },
+
+  { name:"Acted", short:"Acted", type:"International NGO", member:"Full Member",
+    gazaStaff:50, wbStaff:20, totalStaff:149, shelterStaff:true, shelterNum:5, engineers:true,
+    funding:4500000, fundStatus:"Partially funded", caseload:0, prepo:true, field:true,
+    gazaGovs:["North Gaza","Gaza City","Deir al Balah","Khan Younis"],
+    wbDists:["Jenin","Tulkarm","Qalqilya","Nablus","Ramallah","Salfit","Jericho","Jerusalem","Bethlehem","Hebron","Tubas"],
+    shelterTypes:[], nfi:[],
+    modalities:["Direct","Through IP","Voucher","In-kind"],
+    donors:["ECHO/EU","FCDO","Sida","OCHA/HF"],
+    twg:["IEC TWG","West Bank TWG"],
+    supply:["Jordan Corridor","Ashdod Port","WB Local"], pipeline:false, smc:true, cfm:false, referral:true, access:true,
+    warehouses:"Deir al-Balah (Gaza); Ramallah WB ~316 m²", hrGap:false, wbActive:true },
+
+  { name:"Agricultural Development Association – PARC", short:"PARC", type:"National NGO", member:"Full Member",
+    gazaStaff:22, wbStaff:9, totalStaff:296, shelterStaff:true, shelterNum:1, engineers:true,
+    funding:1500000, fundStatus:"Partially funded", caseload:5000, prepo:true, field:true,
+    gazaGovs:["North Gaza","Gaza City","Deir al Balah","Khan Younis","Rafah"],
+    wbDists:["Jenin","Tulkarm","Jericho","Jerusalem"],
+    shelterTypes:["ESK","Tents","Sealing-off","Minor repairs","Major rehab"],
+    nfi:["Bedding","Kitchen sets","Winter items"],
+    modalities:["Direct","Cash","Voucher","In-kind"],
+    donors:["ECHO/EU","OCHA/HF"],
+    twg:["Shelter Plot Design","Cash & Markets","West Bank TWG"],
+    supply:["No route"], pipeline:true, smc:true, cfm:false, referral:false, access:false,
+    warehouses:"Gaza 700 m²; Middle Area 500 m²; Khan Younis 800 m²; Rafah 100 m²", hrGap:true, wbActive:true },
+
+  { name:"ShelterBox Trust", short:"ShelterBox", type:"International NGO", member:"Full Member",
+    gazaStaff:0, wbStaff:0, totalStaff:4, shelterStaff:true, shelterNum:null, engineers:true,
+    funding:1000000, fundStatus:"Fully funded", caseload:830, prepo:false, field:false,
+    gazaGovs:["Gaza City","Khan Younis"],
+    wbDists:[], shelterTypes:[], nfi:[],
+    modalities:["Through IP","Cash","In-kind"],
+    donors:["Private/own"], twg:["Cash & Markets"],
+    supply:["No route"], pipeline:false, smc:false, cfm:false, referral:false, access:true,
+    warehouses:"Via PARC warehouses", hrGap:false, wbActive:false },
+
+  { name:"Norwegian Refugee Council", short:"NRC", type:"International NGO", member:"Full Member",
+    gazaStaff:6, wbStaff:3, totalStaff:200, shelterStaff:true, shelterNum:null, engineers:true,
+    funding:null, fundStatus:"Partially funded", caseload:850, prepo:true, field:true,
+    gazaGovs:["Gaza City","Deir al Balah","Khan Younis"],
+    wbDists:["Jenin","Tulkarm","Ramallah","Bethlehem"],
+    shelterTypes:[], nfi:[],
+    modalities:["Direct","Through IP","Cash","Voucher","In-kind"],
+    donors:["FCDO","Sida","OCHA/HF"],
+    twg:["Emergency Damage Assess.","Shelter Plot Design","Cash & Markets","West Bank TWG"],
+    supply:["No route"], pipeline:false, smc:true, cfm:false, referral:true, access:true,
+    warehouses:"2 warehouses – Deir al Balah (~730 m² + 700 m²)", hrGap:true, wbActive:true },
+
+  { name:"Oxfam – Novib", short:"Oxfam", type:"International NGO", member:"Full Member",
+    gazaStaff:4, wbStaff:1, totalStaff:70, shelterStaff:true, shelterNum:1, engineers:true,
+    funding:null, fundStatus:"Minimal funding", caseload:0, prepo:false, field:true,
+    gazaGovs:["North Gaza","Gaza City","Deir al Balah","Khan Younis"],
+    wbDists:["Jericho","Hebron"],
+    shelterTypes:[], nfi:[],
+    modalities:["Through IP","Cash","Voucher","In-kind"],
+    donors:[], twg:[],
+    supply:["No route"], pipeline:true, smc:true, cfm:false, referral:false, access:true,
+    warehouses:"Gaza – 1,500 m²", hrGap:false, wbActive:true },
+
+  { name:"Première Urgence Internationale (PUI)", short:"PUI", type:"International NGO", member:"Full Member",
+    gazaStaff:2, wbStaff:5, totalStaff:111, shelterStaff:true, shelterNum:2, engineers:true,
+    funding:1600000, fundStatus:"Fully funded", caseload:3200, prepo:false, field:true,
+    gazaGovs:["North Gaza","Gaza City","Deir al Balah","Khan Younis","Rafah"],
+    wbDists:["Jenin","Tulkarm","Qalqilya","Nablus","Ramallah","Salfit","Jericho","Jerusalem","Bethlehem","Hebron","Tubas"],
+    shelterTypes:[], nfi:[],
+    modalities:["Direct","Through IP","Cash","Voucher","In-kind"],
+    donors:["ECHO/EU","FCDO","Sida","GAC","OCHA/HF"],
+    twg:[],
+    supply:["No route"], pipeline:false, smc:false, cfm:false, referral:true, access:true,
+    warehouses:"N/A", hrGap:false, wbActive:true },
+
+  { name:"AIOCP", short:"AIOCP", type:"International NGO", member:"Full Member",
+    gazaStaff:12, wbStaff:0, totalStaff:300, shelterStaff:false, shelterNum:10, engineers:true,
+    funding:1500000, fundStatus:"Partially funded", caseload:500, prepo:false, field:true,
+    gazaGovs:["North Gaza","Gaza City","Deir al Balah"],
+    wbDists:[], shelterTypes:[], nfi:[],
+    modalities:["Direct"],
+    donors:["Private/own"], twg:[],
+    supply:["No route"], pipeline:true, smc:true, cfm:false, referral:true, access:true,
+    warehouses:"1 warehouse – 2,000 m²", hrGap:false, wbActive:false },
+
+  { name:"Al-Walid Charity Association", short:"Al-Walid", type:"Government institution", member:"Full Member",
+    gazaStaff:54, wbStaff:0, totalStaff:54, shelterStaff:true, shelterNum:2, engineers:true,
+    funding:6500000, fundStatus:"Partially funded", caseload:400000, prepo:true, field:true,
+    gazaGovs:["Khan Younis","Rafah"],
+    wbDists:[], shelterTypes:[], nfi:[],
+    modalities:["Direct","Through IP","In-kind"],
+    donors:["Sida"], twg:["Emergency Damage Assess."],
+    supply:["Jordan Corridor","Ashdod Port"], pipeline:true, smc:true, cfm:false, referral:true, access:false,
+    warehouses:"5 warehouses – Al-Mawasi, Khan Younis (~300–400 m² each)", hrGap:false, wbActive:false },
+
+  { name:"SAFE Gaza", short:"SAFE Gaza", type:"National NGO", member:"Full Member",
+    gazaStaff:10, wbStaff:0, totalStaff:15, shelterStaff:false, shelterNum:0, engineers:true,
+    funding:null, fundStatus:"Minimal funding", caseload:5000, prepo:false, field:true,
+    gazaGovs:["Gaza City","Deir al Balah"],
+    wbDists:[], shelterTypes:[], nfi:[],
+    modalities:["Direct","In-kind"],
+    donors:[], twg:["Emergency Damage Assess.","Shelter Plot Design"],
+    supply:["No route"], pipeline:true, smc:false, cfm:false, referral:false, access:false,
+    warehouses:"N/A", hrGap:false, wbActive:false },
+
+  { name:"Society of Remedial Education Center", short:"SREC", type:"National NGO", member:"Full Member",
+    gazaStaff:71, wbStaff:0, totalStaff:132, shelterStaff:true, shelterNum:8, engineers:true,
+    funding:3500000, fundStatus:"Partially funded", caseload:0, prepo:true, field:true,
+    gazaGovs:["Gaza City","Deir al Balah","Khan Younis"],
+    wbDists:[], shelterTypes:[], nfi:[],
+    modalities:["Direct","Cash","In-kind"],
+    donors:[], twg:[],
+    supply:["Jordan Corridor","Ashdod Port"], pipeline:false, smc:true, cfm:false, referral:false, access:false,
+    warehouses:"Gaza Al-Naser ~3,000 m²; Al-Ahli ~300 m²", hrGap:false, wbActive:false },
+
+  { name:"Islamic Relief Worldwide", short:"IRW", type:"International NGO", member:"Full Member",
+    gazaStaff:1, wbStaff:0, totalStaff:17, shelterStaff:true, shelterNum:1, engineers:true,
+    funding:null, fundStatus:"Fully funded", caseload:0, prepo:false, field:true,
+    gazaGovs:["North Gaza","Gaza City","Deir al Balah","Khan Younis","Rafah"],
+    wbDists:[], shelterTypes:["Minor repairs"], nfi:["Winter clothing"],
+    modalities:["Through IP"],
+    donors:["Private/own"], twg:[],
+    supply:["No route"], pipeline:false, smc:true, cfm:false, referral:true, access:false,
+    warehouses:"Via partners", hrGap:false, wbActive:false }
+];
+
+// ========================================================= CHART HELPERS =========================================================
+Chart.register(ChartDataLabels);
+Chart.defaults.set('plugins.datalabels', { display: false });
+
+const RED   = '#7B1A2E', REDM  = '#A02040', REDL  = '#D9899A', REDP  = '#F7E8EB';
+const TAN   = '#C4A882', TANL  = '#F0E6D6';
+const GREEN = '#1A7A4A', GREENL= '#B2DFCB';
+const AMBER = '#C97D10', AMBERL= '#FDECC8';
+const GREY  = '#566573';
+const PALETTE = [RED, REDM, '#C97D10', GREEN, '#7B3FA0', '#17A589', TAN, '#C0392B', '#2E6DA4', '#148F77'];
+// Top-level constants used across buildAllCharts AND buildAllTables
+const GOVS = ['North Gaza','Gaza City','Deir al Balah','Khan Younis','Rafah'];
+
+// ========================================================= LIVE partners variable =========================================================
+let partners = DEFAULT_PARTNERS.map(p=>Object.assign({},p));
+
+// ========================================================= REFRESH ENGINE =========================================================
+function refreshDashboard() {
+  // Re-render KPI strips
+  const n = partners.length;
+  const totalGazaStaff = partners.reduce((s,p)=>s+(p.gazaStaff||0),0);
+  const totalFunding = partners.filter(p=>p.funding&&p.funding>10).reduce((s,p)=>s+p.funding,0);
+  const totalCaseload = partners.reduce((s,p)=>s+(p.caseload||0),0);
+  const fundGaps = partners.filter(p=>!p.fundStatus.includes('Fully')).length;
+  const noRoute = partners.filter(p=>p.supply.includes('No route')||p.supply.length===0).length;
+  document.querySelectorAll('.kpi-val-partners').forEach(el=>el.textContent=n);
+  document.querySelectorAll('.kpi-val-staff').forEach(el=>el.textContent=totalGazaStaff);
+  document.querySelectorAll('.kpi-val-funding').forEach(el=>el.textContent='~$'+(totalFunding/1e6).toFixed(1)+'M');
+  document.querySelectorAll('.kpi-val-caseload').forEach(el=>el.textContent=totalCaseload>=1000?Math.round(totalCaseload/1000)+'K+':totalCaseload);
+  document.querySelectorAll('.kpi-val-gaps').forEach(el=>el.textContent=fundGaps);
+  document.querySelectorAll('.kpi-val-noroute').forEach(el=>el.textContent=noRoute+'/'+n);
+
+  buildAllCharts();
+  buildAllTables();
+  renderCards(partners);
+}
+
+function cnt(arr, fn) { return arr.filter(fn).length; }
+function pct(v,n) { return Math.round(v/n*100)+'%'; }
+
+// ========================================================= OVERVIEW CHARTS =========================================================
+function buildAllCharts() {
+  const n = partners.length;
+// Org type with % labels
+const typeMap = {}; partners.forEach(p=>{ typeMap[p.type]=(typeMap[p.type]||0)+1; });
+mkChart('cOrgType','doughnut',Object.keys(typeMap),[{data:Object.values(typeMap),backgroundColor:[RED,'#C97D10',TAN,GREEN],borderWidth:2}],{
+  plugins:{ legend:{position:'bottom',labels:{font:{size:10}}},
+    datalabels:{display:true,formatter:(v,ctx)=>{const s=ctx.chart.data.datasets[0].data.reduce((a,b)=>a+b,0); return Math.round(v/s*100)+'%';},color:'white',font:{weight:'bold',size:11}} }});
+
+// Funding status bar with % labels
+const fsLabels=['Fully funded','Partially funded','Minimal funding','No confirmed funding'];
+const fsColors=[GREEN,AMBER,'#B7950B',RED];
+const fsVals=fsLabels.map(l=>partners.filter(p=>p.fundStatus.includes(l.split(' ')[0])).length);
+mkChart('cFundStatus','bar',fsLabels,[{data:fsVals,backgroundColor:fsColors,borderRadius:4}],{
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:(v)=>v+' ('+Math.round(v/15*100)+'%)',font:{weight:'bold',size:10},color:RED} },
+  scales:{ y:{beginAtZero:true,max:10,ticks:{stepSize:1,color:GREY}}, x:{ticks:{color:GREY}} }});
+
+// Capacity snapshot
+mkChart('cCapSnap','bar',['Prepo Stocks','Field Team','Submit 5W','Engineers','Shelter Staff','Pipeline Funding'],
+[{label:'Yes',data:[6,14,14,15,14,8],backgroundColor:GREEN,borderRadius:3},
+ {label:'No', data:[9, 1, 1, 0, 1, 7],backgroundColor:REDL,borderRadius:3}],{
+  plugins:{ legend:{position:'bottom',labels:{font:{size:10}}},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:v=>v,font:{size:9,weight:'bold'},color:GREY} },
+  scales:{ x:{ticks:{color:GREY}}, y:{beginAtZero:true,max:16,ticks:{stepSize:4,color:GREY}} }});
+
+// Gaza governorates — dynamic counts from live partners data
+const govCounts=GOVS.map(g=>partners.filter(p=>p.gazaGovs&&p.gazaGovs.includes(g)).length);
+mkChart('cGazaGov','bar',GOVS,[{data:govCounts,backgroundColor:[RED,REDM,'#A02040','#C97D10',TAN],borderRadius:4}],{
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:(v)=>v+' ('+Math.round(v/15*100)+'%)',font:{weight:'bold',size:10},color:RED} },
+  scales:{ y:{beginAtZero:true,max:16,ticks:{stepSize:2,color:GREY}}, x:{ticks:{color:GREY}} }});
+
+// Readiness
+mkChart('cReadiness','bar',['Prepo Stocks','Field Teams','5W Reporting','Struct. Engineers','Shelter Staff','SMC Coord.'],
+[{label:'Yes',data:[6,14,14,15,14,12],backgroundColor:GREEN,borderRadius:3},
+ {label:'No', data:[9, 1, 1, 0, 1, 3],backgroundColor:REDL,borderRadius:3}],{
+  plugins:{ legend:{position:'bottom',labels:{font:{size:10}}},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:v=>v,font:{size:9},color:'#333'} },
+  scales:{ x:{ticks:{color:GREY,font:{size:10}}}, y:{beginAtZero:true,max:16,ticks:{stepSize:4,color:GREY}} }});
+
+} // end buildAllCharts
+
+// ========================================================= TABLE BUILDERS =========================================================
+function buildAllTables() {
+  const n = partners.length;
+
+// Staff bars
+const staffDiv = document.getElementById('staffBars'); staffDiv.innerHTML='';
+const maxGz = Math.max(1,...partners.map(p=>p.gazaStaff));
+[...partners].sort((a,b)=>b.gazaStaff-a.gazaStaff).forEach(p=>{
+  const gz=p.gazaStaff, wb=p.wbStaff||0;
+  staffDiv.innerHTML += `<div class="srow">
+    <div class="sname" title="${p.name}">${p.short.length>22?p.short.substring(0,22)+'…':p.short}</div>
+    <div class="strack">
+      <div class="sbg"><div class="sfill" style="width:${gz/maxGz*100}%;background:${RED};">${gz>8?gz:''}</div></div>
+      <div class="sbg"><div class="sfill" style="width:${wb/maxGz*100}%;background:${TAN};">${wb>5?wb:''}</div></div>
+    </div>
+    <div class="snum">${gz}/${wb}</div>
+  </div>`;
+});
+
+// Tech heatmap
+let th=`<thead><tr><th>Organisation</th><th>Shelter Staff</th><th>Engineers</th><th>Prepo Stock</th><th>Field Team</th><th>5W</th></tr></thead><tbody>`;
+partners.forEach(p=>{
+  const c=v=>`<td><span class="pill ${v?'pill-green':'pill-no'}">${v?'✓':'✗'}</span></td>`;
+  th+=`<tr><td style="font-weight:600;font-size:11px;">${p.short.length>20?p.short.substring(0,20)+'…':p.short}</td>${c(p.shelterStaff)}${c(p.engineers)}${c(p.prepo)}${c(p.field)}${c(p.submit5W!==false)}</tr>`;
+});
+th+='</tbody>';
+document.getElementById('techTable').innerHTML=th;
+
+// whTable is a <tbody> — write only rows into it; thead is static in HTML
+const whTbody = document.getElementById('whTable'); whTbody.innerHTML='';
+partners.forEach(p=>{ whTbody.innerHTML+=`<tr><td style="font-weight:600;font-size:11px;">${p.short.length>18?p.short.substring(0,18)+'…':p.short}</td><td style="font-size:10.5px;">${p.warehouses||'N/A'}</td></tr>`; });
+
+mkChart('cBubble','bubble',null,[{
+  label:'Partners', backgroundColor:'rgba(123,26,46,0.5)', borderColor:RED, borderWidth:1.5,
+  data:partners.filter(p=>p.gazaStaff>0).map(p=>({x:Math.round(p.gazaStaff/Math.max(p.totalStaff,1)*100),y:p.gazaStaff,r:Math.max(4,Math.sqrt(p.totalStaff)*1.4)}))
+}],{
+  scales:{x:{title:{display:true,text:'Gaza Shelter Staff % of Total Staff',font:{size:10}},ticks:{color:GREY}},
+          y:{title:{display:true,text:'Gaza Shelter Staff Count',font:{size:10}},ticks:{color:GREY}}},
+  plugins:{ legend:{display:false},
+    tooltip:{callbacks:{label:ctx=>{const p=partners.filter(q=>q.gazaStaff>0)[ctx.dataIndex]; return p?p.short+': '+p.gazaStaff+' Gaza / '+p.totalStaff+' total':'';}}} }});
+
+// ========================================================= GEOGRAPHIC PAGE =========================================================
+let gm=`<thead><tr><th class="org">Organisation</th>${GOVS.map(g=>`<th>${g.replace('Deir al Balah','Deir al-B.').replace('North Gaza','N.Gaza')}</th>`).join('')}</tr></thead><tbody>`;
+partners.forEach(p=>{ gm+=`<tr><td class="org">${p.short.length>20?p.short.substring(0,20)+'…':p.short}</td>${GOVS.map(g=>`<td class="${p.gazaGovs.includes(g)?'cell-yes':'cell-no'}">${p.gazaGovs.includes(g)?'✓':''}</td>`).join('')}</tr>`; });
+gm+='</tbody>';
+document.getElementById('gazaMatrix').innerHTML=gm;
+
+// ── West Bank districts (dynamic)
+const WB_DIST_KEYS=['Jenin','Tulkarm','Qalqilya','Nablus','Ramallah','Salfit','Jericho','Jerusalem','Bethlehem','Hebron','Tubas'];
+const wbDistCounts=WB_DIST_KEYS.map(d=>partners.filter(p=>p.wbDists&&p.wbDists.includes(d)).length);
+const wbMax=Math.max(1,...wbDistCounts);
+mkChart('cWBDist','bar',WB_DIST_KEYS,[{data:wbDistCounts,backgroundColor:RED,borderRadius:4}],{
+  indexAxis:'y',
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'right',formatter:(v,ctx)=>{const tot=partners.length;return v+' ('+Math.round(v/tot*100)+'%)';},font:{size:9,weight:'bold'},color:RED} },
+  scales:{ x:{beginAtZero:true,max:wbMax+2,ticks:{stepSize:1,color:GREY}}, y:{ticks:{color:GREY,font:{size:10}}} }});
+
+// ── Supply routes (dynamic)
+const suppLabels=['Jordan Corridor','Ashdod Port','WB Local','Cyprus Maritime','No route'];
+const suppVals=[
+  partners.filter(p=>p.supply&&p.supply.includes('Jordan Corridor')).length,
+  partners.filter(p=>p.supply&&p.supply.includes('Ashdod Port')).length,
+  partners.filter(p=>p.supply&&p.supply.includes('WB Local')).length,
+  partners.filter(p=>p.supply&&p.supply.includes('Cyprus Maritime')).length,
+  partners.filter(p=>!p.supply||p.supply.length===0||p.supply.includes('No route')).length,
+];
+mkChart('cSupplyRoutes','bar',suppLabels,[{data:suppVals,backgroundColor:[GREEN,AMBER,TAN,'#7B3FA0',RED],borderRadius:4}],{
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:(v,ctx)=>{const tot=partners.length;return v+' ('+Math.round(v/tot*100)+'%)';},font:{weight:'bold',size:10},color:GREY} },
+  scales:{ y:{beginAtZero:true,max:partners.length+2,ticks:{stepSize:1,color:GREY}}, x:{ticks:{color:GREY}} }});
+
+// ========================================================= PROGRAMMING PAGE =========================================================
+// ── Program types (dynamic)
+const progBoth =partners.filter(p=>p.shelterTypes&&p.shelterTypes.length>0&&p.nfi&&p.nfi.length>0).length;
+const progShOnly=partners.filter(p=>p.shelterTypes&&p.shelterTypes.length>0&&(!p.nfi||p.nfi.length===0)).length;
+const progNFIOnly=partners.filter(p=>(!p.shelterTypes||p.shelterTypes.length===0)&&p.nfi&&p.nfi.length>0).length;
+const progNone =partners.filter(p=>(!p.shelterTypes||p.shelterTypes.length===0)&&(!p.nfi||p.nfi.length===0)).length;
+mkChart('cProgType','doughnut',['Both Shelter & NFI','Shelter only','NFI only','No specific type reported'],
+[{data:[progBoth,progShOnly,progNFIOnly,progNone],backgroundColor:[RED,REDM,TAN,GREY],borderWidth:2}],{
+  plugins:{ legend:{position:'bottom',labels:{font:{size:10}}},
+    datalabels:{display:true,formatter:(v,ctx)=>{const s=ctx.chart.data.datasets[0].data.reduce((a,b)=>a+b,0);return v?Math.round(v/s*100)+'%':'';},color:'white',font:{weight:'bold',size:11}} }});
+
+// ── Modalities (dynamic)
+const modKeys=['Direct','In-kind','Cash','Through IP','Voucher'];
+const modVals=modKeys.map(m=>partners.filter(p=>p.modalities&&p.modalities.includes(m)).length);
+mkChart('cModality','doughnut',modKeys,[{data:modVals,backgroundColor:[RED,REDM,TAN,GREEN,'#7B3FA0'],borderWidth:2}],{
+  plugins:{ legend:{position:'bottom',labels:{font:{size:10}}},
+    datalabels:{display:true,formatter:(v,ctx)=>{const s=ctx.chart.data.datasets[0].data.reduce((a,b)=>a+b,0);return v?Math.round(v/s*100)+'%':'';},color:'white',font:{weight:'bold',size:11}} }});
+
+// ── Shelter types (dynamic)
+const shKeys=['ESK','Tents','RHU','Sealing-off','Minor repairs','Major rehab'];
+const shVals=shKeys.map(k=>partners.filter(p=>p.shelterTypes&&p.shelterTypes.includes(k)).length);
+mkChart('cShelterTypes','bar',shKeys,[{data:shVals,backgroundColor:RED,borderRadius:4}],{
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:(v,ctx)=>{const tot=partners.length;return v+' ('+Math.round(v/tot*100)+'%)';},font:{weight:'bold',size:9},color:RED} },
+  scales:{ y:{beginAtZero:true,max:Math.max(1,...shVals)+2,ticks:{stepSize:1,color:GREY}}, x:{ticks:{color:GREY}} }});
+
+// ── NFI types (dynamic)
+const nfiKeys=['Bedding','Kitchen sets','Winter items','Hygiene kits','Winter clothing','Summer clothing'];
+const nfiVals=nfiKeys.map(k=>partners.filter(p=>p.nfi&&p.nfi.includes(k)).length);
+mkChart('cNFITypes','bar',nfiKeys,[{data:nfiVals,backgroundColor:TAN,borderRadius:4}],{
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:(v,ctx)=>{const tot=partners.length;return v+' ('+Math.round(v/tot*100)+'%)';},font:{weight:'bold',size:9},color:AMBER} },
+  scales:{ y:{beginAtZero:true,max:Math.max(1,...nfiVals)+2,ticks:{stepSize:1,color:GREY}}, x:{ticks:{color:GREY}} }});
+
+// ── CCP items (dynamic — uses _ccp from parseRow or shelterTypes/nfi fallback)
+const ccpKeys=['Tents','NFI kits','ESK','RHU','Sealing-off','Winter items','Not receiving'];
+const ccpVals=ccpKeys.map(k=>partners.filter(p=>(p._ccp&&p._ccp.includes(k))||(p.shelterTypes&&p.shelterTypes.includes(k))).length);
+mkChart('cCCP','bar',ccpKeys,[{data:ccpVals,backgroundColor:[RED,REDM,TAN,GREEN,AMBER,'#7B3FA0',GREY],borderRadius:4}],{
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:(v,ctx)=>{const tot=partners.length;return v?v+' ('+Math.round(v/tot*100)+'%)':'';},font:{weight:'bold',size:9},color:GREY} },
+  scales:{ y:{beginAtZero:true,max:Math.max(1,...ccpVals)+2,ticks:{stepSize:1,color:GREY}}, x:{ticks:{color:GREY}} }});
+
+// ── Supply chain challenges (dynamic — uses _chain from parseRow)
+const chainKeys=['Materials avail.','Price fluctuations','Import approvals','Transport/last-mile','Security','Storage capacity'];
+const chainCols=['Materials availability','Price fluctuations','Import approvals','Transport/last-mile delivery','Security constraints','Storage capacity'];
+const chainVals=chainCols.map(k=>partners.filter(p=>p._chain&&p._chain.some(c=>c.toLowerCase().includes(k.split('/')[0].toLowerCase()))).length);
+mkChart('cSupplyChain','bar',chainKeys,[{data:chainVals,backgroundColor:REDM,borderRadius:4}],{
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:(v,ctx)=>{const tot=partners.length;return v+' ('+Math.round(v/tot*100)+'%)';},font:{weight:'bold',size:9},color:RED} },
+  scales:{ y:{beginAtZero:true,max:partners.length+2,ticks:{stepSize:2,color:GREY}}, x:{ticks:{color:GREY}} }});
+
+// ========================================================= FUNDING PAGE =========================================================
+const fundDiv=document.getElementById('fundBars'); fundDiv.innerHTML='';
+const maxF=Math.max(1,...partners.filter(p=>p.funding&&p.funding>100).map(p=>p.funding));
+[...partners].filter(p=>p.funding&&p.funding>100).sort((a,b)=>b.funding-a.funding).forEach(p=>{
+  const pct=(p.funding/maxF*100).toFixed(1);
+  const col=p.fundStatus.includes('Fully')?GREEN:p.fundStatus.includes('Partial')?AMBER:RED;
+  fundDiv.innerHTML+=`<div class="bar-wrap">
+    <div class="bar-label"><span>${p.short}</span><span style="font-weight:700;">$${(p.funding/1e6).toFixed(2)}M</span></div>
+    <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${col};"></div></div>
+  </div>`;
+});
+
+// ── Donors (dynamic)
+const donorMap={};
+partners.forEach(p=>(p.donors||[]).forEach(d=>{ donorMap[d]=(donorMap[d]||0)+1; }));
+const topD=Object.entries(donorMap).sort((a,b)=>b[1]-a[1]).slice(0,12);
+mkChart('cDonors','bar',topD.map(d=>d[0]),[{data:topD.map(d=>d[1]),backgroundColor:PALETTE,borderRadius:4}],{
+  indexAxis:'y',
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'right',formatter:(v,ctx)=>{const tot=partners.length;return v+' ('+Math.round(v/tot*100)+'%)';},font:{size:9,weight:'bold'},color:RED} },
+  scales:{ x:{beginAtZero:true,max:Math.max(1,...topD.map(d=>d[1]))+2,ticks:{stepSize:1,color:GREY}}, y:{ticks:{color:GREY,font:{size:10}}} }});
+
+// ── Funding status pie (dynamic)
+const fsFully  =partners.filter(p=>p.fundStatus.includes('Fully')).length;
+const fsPartial=partners.filter(p=>p.fundStatus.includes('Partial')).length;
+const fsMinimal=partners.filter(p=>p.fundStatus.includes('Minimal')).length;
+const fsNone   =partners.filter(p=>p.fundStatus.includes('No confirmed')||p.fundStatus.includes('No funding')).length;
+mkChart('cFundPie','doughnut',['Fully funded','Partially funded','Minimal','No confirmed'],
+[{data:[fsFully,fsPartial,fsMinimal,fsNone],backgroundColor:[GREEN,AMBER,'#B7950B',RED],borderWidth:2}],{
+  plugins:{ legend:{position:'bottom',labels:{font:{size:10}}},
+    datalabels:{display:true,formatter:(v,ctx)=>{const s=ctx.chart.data.datasets[0].data.reduce((a,b)=>a+b,0);return v?Math.round(v/s*100)+'%':'';},color:'white',font:{weight:'bold',size:12}} }});
+
+// ── Pipeline (dynamic)
+const pipeYes=partners.filter(p=>p.pipeline).length;
+mkChart('cPipeline','doughnut',['Pipeline confirmed','No pipeline'],
+[{data:[pipeYes,partners.length-pipeYes],backgroundColor:[TAN,REDL],borderWidth:2}],{
+  plugins:{ legend:{position:'bottom',labels:{font:{size:10}}},
+    datalabels:{display:true,formatter:(v,ctx)=>{const s=ctx.chart.data.datasets[0].data.reduce((a,b)=>a+b,0);return Math.round(v/s*100)+'%';},color:RED,font:{weight:'bold',size:13}} }});
+
+// ========================================================= COORDINATION PAGE =========================================================
+// ── TWG (dynamic)
+const twgKeys=['Emergency Damage Assess.','IEC TWG','Shelter Plot Design','Cash & Markets','West Bank TWG'];
+const twgVals=twgKeys.map(k=>partners.filter(p=>p.twg&&p.twg.includes(k)).length);
+mkChart('cTWG','bar',twgKeys,[{data:twgVals,backgroundColor:RED,borderRadius:4}],{
+  indexAxis:'y',
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'right',formatter:(v,ctx)=>{const tot=partners.length;return v+' ('+Math.round(v/tot*100)+'%)';},font:{size:9,weight:'bold'},color:RED} },
+  scales:{ x:{beginAtZero:true,max:Math.max(1,...twgVals)+2,ticks:{stepSize:1,color:GREY}}, y:{ticks:{color:GREY,font:{size:10}}} }});
+
+// ── Inter-cluster (dynamic — uses _inter from parseRow)
+const icKeys=['WASH','Food Security','CCCM','Protection','Education','Health','Early Recovery'];
+const icVals=icKeys.map(k=>partners.filter(p=>p._inter&&p._inter.includes(k)).length);
+mkChart('cInterCluster','bar',icKeys,[{data:icVals,backgroundColor:[RED,REDM,TAN,GREEN,AMBER,'#7B3FA0',GREY],borderRadius:4}],{
+  plugins:{ legend:{display:false},
+    datalabels:{display:true,anchor:'end',align:'top',formatter:(v,ctx)=>{const tot=partners.length;return v+' ('+Math.round(v/tot*100)+'%)';},font:{weight:'bold',size:9},color:GREY} },
+  scales:{ y:{beginAtZero:true,max:partners.length+2,ticks:{stepSize:2,color:GREY}}, x:{ticks:{color:GREY}} }});
+
+let cb='<tbody>';
+partners.forEach(p=>{
+  const yp=v=>`<span class="pill ${v?'pill-green':'pill-no'}">${v?'Yes':'No'}</span>`;
+  cb+=`<tr>
+    <td style="font-weight:600;font-size:11px;">${p.name}</td>
+    <td><span class="pill pill-red">${p.type.replace('International NGO','INGO').replace('National NGO','NNGO').replace('Government institution','Gov')}</span></td>
+    <td><span class="pill pill-green">Full</span></td>
+    <td>${p.twg.length?`<span class="pill pill-tan">${p.twg.length} TWG</span>`:'<span class="pill pill-grey">None</span>'}</td>
+    <td>${yp(true)}</td>
+    <td>${yp(p.smc)}</td>
+    <td>${yp(p.referral)}</td>
+    <td>${yp(p.access)}</td>
+  </tr>`;
+});
+cb+='</tbody>';
+document.getElementById('coordBody').innerHTML=`<thead><tr><th>Organisation</th><th>Type</th><th>Member</th><th>TWGs</th><th>5W</th><th>SMC</th><th>Referral</th><th>Access Issues</th></tr></thead>`+cb;
+} // end buildAllTables
+
+// ========================================================= PARTNER CARDS (top-level — accessible from refreshDashboard) =========================================================
+function renderCards(list){
+  const div=document.getElementById('partnerCards');
+  if(!div) return;
+  div.innerHTML='';
+  list.forEach(function(p){
+    const fc=p.fundStatus.includes('Fully')?'pill-green':p.fundStatus.includes('Partial')?'pill-amber':p.fundStatus.includes('Minimal')?'pill-tan':'pill-no';
+    const govPills=(p.gazaGovs||[]).map(function(g){return '<span class="pill pill-red">'+g+'</span>';}).join('')||'<span class="pill pill-grey">None</span>';
+    const twgPills=(p.twg||[]).length?'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;"><strong style="font-size:10px;color:var(--muted);margin-right:4px;">TWGs:</strong>'+(p.twg||[]).map(function(t){return '<span class="pill pill-dark">'+t+'</span>';}).join('')+'</div>':'';
+    const modPills=(p.modalities||[]).map(function(m){return '<span class="pill pill-grey">'+m+'</span>';}).join('');
+    const whLine=(p.warehouses&&p.warehouses!='N/A'&&p.warehouses!='Via PARC warehouses'&&p.warehouses!='Via partners')?'<div style="margin-top:6px;font-size:10.5px;color:var(--muted);">📦 <strong>Warehouses:</strong> '+p.warehouses+'</div>':'';
+    div.innerHTML+='<div class="card" style="margin-bottom:12px;">'
+      +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">'
+        +'<div>'
+          +'<div style="font-size:14px;font-weight:800;color:'+RED+';">'+p.name+'</div>'
+          +'<div style="margin-top:4px;">'
+            +'<span class="pill pill-red">'+(p.type||'').replace('International NGO','INGO').replace('National NGO','NNGO').replace('Government institution','Gov')+'</span> '
+            +'<span class="pill pill-green">'+(p.member||'Full Member')+'</span> '
+            +'<span class="pill '+fc+'">'+p.fundStatus+'</span>'
+          +'</div>'
+        +'</div>'
+        +'<div style="text-align:right;">'
+          +(p.funding&&p.funding>100
+            ?'<div style="font-size:20px;font-weight:800;color:'+GREEN+';">$'+(p.funding/1e6).toFixed(2)+'M</div><div style="font-size:9px;color:var(--muted);">2026 Funding</div>'
+            :'<div style="font-size:11px;color:var(--muted);">Funding undisclosed</div>')
+        +'</div>'
+      +'</div>'
+      +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;">'
+        +'<div style="background:'+REDP+';border-radius:6px;padding:8px;text-align:center;border-left:3px solid '+RED+';">'
+          +'<div style="font-size:20px;font-weight:800;color:'+RED+';">'+(p.gazaStaff||0)+'</div>'
+          +'<div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Gaza Staff</div>'
+        +'</div>'
+        +'<div style="background:'+TANL+';border-radius:6px;padding:8px;text-align:center;border-left:3px solid '+TAN+';">'
+          +'<div style="font-size:20px;font-weight:800;color:'+AMBER+';">'+(p.wbStaff||0)+'</div>'
+          +'<div style="font-size:9px;color:var(--muted);text-transform:uppercase;">WB Staff</div>'
+        +'</div>'
+        +'<div style="background:#F0FBF5;border-radius:6px;padding:8px;text-align:center;border-left:3px solid '+GREEN+';">'
+          +'<div style="font-size:20px;font-weight:800;color:'+GREEN+';">'+(p.caseload?p.caseload.toLocaleString():'N/A')+'</div>'
+          +'<div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Planned HHs</div>'
+        +'</div>'
+        +'<div style="background:#F8FAFB;border-radius:6px;padding:8px;text-align:center;border-left:3px solid '+GREY+';">'
+          +'<div style="font-size:20px;font-weight:800;color:'+GREY+';">'+(p.totalStaff||0)+'</div>'
+          +'<div style="font-size:9px;color:var(--muted);text-transform:uppercase;">Total Staff</div>'
+        +'</div>'
+      +'</div>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;"><strong style="font-size:10px;color:var(--muted);margin-right:4px;">Gaza Coverage:</strong>'+govPills+'</div>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;"><strong style="font-size:10px;color:var(--muted);margin-right:4px;">Capabilities:</strong>'
+        +(p.shelterStaff?'<span class="pill pill-green">Shelter Staff</span>':'')
+        +(p.engineers?'<span class="pill pill-green">Engineers</span>':'')
+        +(p.prepo?'<span class="pill pill-tan">Prepo Stocks</span>':'')
+        +(p.field?'<span class="pill pill-green">Field Team</span>':'')
+        +(p.smc?'<span class="pill pill-tan">SMC Coord.</span>':'')
+        +(p.pipeline?'<span class="pill pill-amber">Pipeline Funding</span>':'')
+        +(p.access?'<span class="pill pill-no">Access Issues</span>':'')
+      +'</div>'
+      +twgPills
+      +'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;"><strong style="font-size:10px;color:var(--muted);margin-right:4px;">Modalities:</strong>'+modPills+'</div>'
+      +whLine
+      +'</div>';
+  });
+}
+
+function filterCards(){
+  const q=document.getElementById('psearch').value.toLowerCase();
+  const t=document.getElementById('ptype').value;
+  const f=document.getElementById('pfund').value;
+  renderCards(partners.filter(function(p){
+    return (!q||p.name.toLowerCase().includes(q))
+        && (!t||p.type===t)
+        && (!f||p.fundStatus.includes(f));
+  }));
+}
+
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.getElementById('page-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+}
+
+// ── BOOTSTRAP ──────────────────────────────────────────────────────────────────
+const _interData=[
+  ['WASH','Protection','Education'],['WASH','Protection','CCCM'],['WASH'],
+  ['WASH','Protection','Food Security','Health','Education','Early Recovery'],
+  ['WASH','Food Security','CCCM','Protection','Education','Early Recovery'],
+  ['WASH','Food Security','CCCM'],['WASH'],['WASH','CCCM','Food Security','Protection','Education'],
+  ['WASH','Food Security','CCCM'],['WASH','Food Security','CCCM','Protection','Health'],
+  ['Food Security'],['Food Security','CCCM'],['WASH'],['WASH','Food Security'],['WASH','Health']
+];
+const _chainData=[
+  ['Materials avail.','Price fluctuations'],
+  ['Materials avail.','Price fluctuations','Import approvals','Security'],
+  ['Materials avail.','Price fluctuations','Security'],
+  ['Materials avail.','Price fluctuations','Import approvals','Transport/last-mile delivery','Security','Storage capacity'],
+  ['Materials avail.','Price fluctuations','Import approvals','Transport/last-mile delivery','Security'],
+  ['Materials avail.','Price fluctuations','Security'],['Materials avail.','Price fluctuations'],
+  ['Materials avail.','Price fluctuations','Import approvals','Transport/last-mile delivery','Security'],
+  ['Materials avail.','Price fluctuations','Security','Storage capacity'],
+  ['Materials avail.','Price fluctuations','Import approvals','Security'],
+  ['Materials avail.','Price fluctuations','Import approvals'],['Price fluctuations','Storage capacity'],
+  ['Materials avail.','Price fluctuations'],['Price fluctuations','Security','Storage capacity'],
+  ['Materials avail.','Price fluctuations','Security']
+];
+DEFAULT_PARTNERS.forEach(function(p,i){p._inter=_interData[i]||[];p._chain=_chainData[i]||[];p._ccp=[];});
+partners=DEFAULT_PARTNERS.map(function(p){return Object.assign({},p);});
+refreshDashboard();
+</script>
+</body>
+</html>
